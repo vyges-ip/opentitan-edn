@@ -14,7 +14,7 @@
     "digital"
   ],
   "created": "2026-04-19T06:12:06Z",
-  "updated": "2026-04-19T06:12:06Z",
+  "updated": "2026-12-06T22:09:23Z",
   "source": {
     "type": "git",
     "url": "https://github.com/lowRISC/opentitan",
@@ -54,7 +54,7 @@
       "direction": "slave",
       "protocol": "TL-UL",
       "port": "tl_i",
-      "width": 32,
+      "width": 109,
       "description": "TileLink host-to-device interface"
     },
     {
@@ -62,32 +62,78 @@
       "direction": "master",
       "protocol": "TL-UL",
       "port": "tl_o",
-      "width": 32,
+      "width": 66,
       "description": "TileLink device-to-host interface"
-    },
-    {
-      "type": "output",
-      "direction": "output",
-      "protocol": "custom",
-      "port": "reg2hw",
-      "width": 32,
-      "description": "Register-to-hardware interface for write operations"
-    },
-    {
-      "type": "input",
-      "direction": "input",
-      "protocol": "custom",
-      "port": "hw2reg",
-      "width": 32,
-      "description": "Hardware-to-register interface for read operations"
     },
     {
       "type": "interrupt",
       "direction": "output",
-      "protocol": "custom",
-      "port": "intg_err_o",
+      "protocol": "level",
+      "port": "intr_edn_cmd_req_done_o",
       "width": 1,
-      "description": "Integrity check error signal"
+      "description": "Asserted when a software CSRNG request has completed. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_edn_fatal_err_o",
+      "width": 1,
+      "description": "Asserted when a FIFO error occurs. (event interrupt)"
+    },
+    {
+      "name": "alerts",
+      "type": "alert",
+      "protocol": "prim_alert",
+      "description": "Alert senders: recov_alert, fatal_alert",
+      "signals": [
+        {
+          "name": "alert_rx_i",
+          "direction": "input",
+          "width": 8
+        },
+        {
+          "name": "alert_tx_o",
+          "direction": "output",
+          "width": 4
+        }
+      ]
+    },
+    {
+      "name": "csrng_cmd",
+      "type": "signal",
+      "protocol": "csrng_pkg::csrng",
+      "description": "EDN supports a single CSRNG application interface.",
+      "signals": [
+        {
+          "name": "csrng_cmd_i",
+          "direction": "input",
+          "width": 135
+        },
+        {
+          "name": "csrng_cmd_o",
+          "direction": "output",
+          "width": 34
+        }
+      ]
+    },
+    {
+      "name": "edn",
+      "type": "signal",
+      "protocol": "edn_pkg::edn",
+      "description": "Every endpoint has its own peripheral port.",
+      "signals": [
+        {
+          "name": "edn_i",
+          "direction": "input",
+          "width": 8
+        },
+        {
+          "name": "edn_o",
+          "direction": "output",
+          "width": 272
+        }
+      ]
     }
   ],
   "parameters": [
@@ -161,29 +207,53 @@
   },
   "dependencies": [
     {
-      "name": "tlul_pkg",
-      "type": "library",
-      "description": "TileLink Ultra-Lite protocol package"
+      "name": "opentitan-csrng",
+      "type": "ip",
+      "fileset": "lowrisc:ip:csrng_pkg"
     },
     {
-      "name": "prim_assert",
-      "type": "library",
-      "description": "Primitive assertions for OpenTitan"
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:assert"
     },
     {
-      "name": "prim_reg_we_check",
-      "type": "library",
-      "description": "Primitive module for write enable checks"
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:count"
     },
     {
-      "name": "tlul_adapter_reg",
-      "type": "core",
-      "description": "TileLink adapter for register interfaces"
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:edge_detector"
     },
     {
-      "name": "tlul_rsp_intg_gen",
-      "type": "core",
-      "description": "TileLink response integrity generator"
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:mubi"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:sparse_fsm"
+    },
+    {
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "lowrisc:tlul:headers"
+    },
+    {
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "lowrisc:virtual_constants:top_pkg",
+      "type": "virtual"
     }
   ],
   "test": {
@@ -772,5 +842,40 @@
         }
       ]
     }
-  ]
+  ],
+  "filesets": {
+    "rtl": {
+      "type": "rtl",
+      "files": [
+        "rtl/edn_reg_top.sv",
+        "rtl/edn_ack_sm.sv",
+        "rtl/edn_main_sm.sv",
+        "rtl/edn_core.sv",
+        "rtl/edn.sv"
+      ],
+      "depends": [
+        "lowrisc:virtual_constants:top_pkg",
+        "opentitan-prim",
+        "lowrisc:prim:count",
+        "lowrisc:prim:edge_detector",
+        "lowrisc:prim:mubi",
+        "lowrisc:prim:assert",
+        "lowrisc:prim:sparse_fsm",
+        "opentitan-tlul",
+        "lowrisc:ip:edn_pkg"
+      ]
+    },
+    "lowrisc:ip:edn_pkg": {
+      "type": "rtl",
+      "files": [
+        "rtl/edn_reg_pkg.sv",
+        "rtl/edn_pkg.sv"
+      ],
+      "depends": [
+        "lowrisc:tlul:headers",
+        "lowrisc:ip:csrng_pkg"
+      ]
+    }
+  },
+  "top_module": "edn"
 }
